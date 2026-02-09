@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Spin ESA4D</title>
+
+<audio id="spinSound" src="https://assets.mixkit.co/sfx/preview/mixkit-slot-machine-wheel-1932.mp3"></audio>
+<audio id="winSound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3"></audio>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background:radial-gradient(circle at top,#2c1a63,#0b061a);
+  color:#fff;
+  text-align:center;
+}
+.page{padding:30px}
+
+/* LOGO ESA4D */
+.logo{
+  font-size:42px;
+  font-weight:900;
+  letter-spacing:3px;
+  margin-bottom:10px;
+}
+.logo span{color:#d4af37}
+
+/* ROULETTE */
+.wheel-wrap{
+  position:relative;
+  width:280px;
+  margin:25px auto;
+}
+canvas{
+  background:#111;
+  border-radius:50%;
+  border:8px solid #b8962e;
+  box-shadow:0 0 20px rgba(212,175,55,.6);
+}
+
+/* PANAH */
+.pointer{
+  position:absolute;
+  top:6px;
+  left:50%;
+  transform:translateX(-50%);
+  width:0;height:0;
+  border-left:12px solid transparent;
+  border-right:12px solid transparent;
+  border-bottom:20px solid gold;
+  z-index:10;
+}
+
+input{
+  padding:12px;
+  width:240px;
+  border-radius:6px;
+  border:none;
+  text-align:center;
+  font-size:15px;
+}
+
+#result{
+  margin-top:15px;
+  font-weight:bold;
+  color:#ffd966;
+}
+</style>
+</head>
+
+<body>
+<div class="page">
+
+  <div class="logo">ESA<span>4D</span></div>
+  <p>Masukkan User ID lalu tekan ENTER</p>
+
+  <div class="wheel-wrap">
+    <div class="pointer"></div>
+    <canvas id="wheel" width="280" height="280"></canvas>
+  </div>
+
+  <input id="userid" placeholder="Masukkan User ID">
+  <div id="result"></div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("wheel");
+const ctx = canvas.getContext("2d");
+const prizes = ["25K","50K","75K","100K","200K","1JT"];
+let angle = 0;
+let isSpinning = false;
+
+/* DRAW ROULETTE */
+function draw(){
+  const slice = 2*Math.PI/prizes.length;
+  for(let i=0;i<prizes.length;i++){
+    ctx.beginPath();
+    ctx.fillStyle = i%2 ? "#ffd966" : "#ffffff";
+    ctx.moveTo(140,140);
+    ctx.arc(140,140,140,i*slice,(i+1)*slice);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(140,140);
+    ctx.rotate(i*slice+slice/2);
+    ctx.fillStyle="#000";
+    ctx.font="bold 14px Arial";
+    ctx.fillText(prizes[i],70,5);
+    ctx.restore();
+  }
+}
+draw();
+
+const spinSound = document.getElementById("spinSound");
+const winSound = document.getElementById("winSound");
+
+/* AUTO SPIN SAAT ENTER */
+document.getElementById("userid").addEventListener("keydown",e=>{
+  if(e.key==="Enter") spin();
+});
+
+function spin(){
+  if(isSpinning) return;
+
+  const user = document.getElementById("userid").value.trim();
+  if(!user){
+    alert("Masukkan User ID");
+    return;
+  }
+
+  if(localStorage.getItem("spin_"+user)){
+    alert("User ID ini sudah pernah spin");
+    return;
+  }
+
+  isSpinning = true;
+  spinSound.play();
+
+  angle += Math.floor(Math.random()*360)+1440;
+  canvas.style.transition="transform 4s ease-out";
+  canvas.style.transform=`rotate(${angle}deg)`;
+
+  const prize = prizes[Math.floor(Math.random()*prizes.length)];
+
+  setTimeout(()=>{
+    winSound.play();
+    document.getElementById("result").innerHTML =
+      "🎉 Kamu mendapatkan <b>"+prize+"</b>";
+
+    localStorage.setItem("spin_"+user,prize);
+
+    setTimeout(()=>{
+      window.location.replace("https://esadiks.com/");
+    },3000);
+
+  },4000);
+}
+</script>
+</body>
+</html>
